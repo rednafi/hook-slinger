@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 import typing
 import uuid
-from http import HTTPStatus
 
 import httpx
 import redis
@@ -67,7 +66,7 @@ def send_post_request(webhook_payload: SlingerRequestPayload) -> None:
             timeout=config.HTTP_TIMEOUT,
         )
 
-        if not response.status_code == HTTPStatus.OK:
+        if not response.is_success:
             raise WebhookPostFailedError(
                 f"Sending webhook failed.\n"
                 f"to_url: {to_url}\n"

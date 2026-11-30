@@ -78,6 +78,44 @@ def test_send_post_request(mock_post):
     assert services.send_post_request(webhook_payload=webhook_payload) is None
 
 
+def _make_payload() -> views.SlingerRequestPayload:
+    return views.SlingerRequestPayload(
+        to_url="https://webhook.site/37ad9530-59c3-430d-9db6-e68317321a9f",
+        to_auth="",
+        tag="Dhaka",
+        group="Bangladesh",
+        payload={"greetings": "Hello, world!"},
+    )
+
+
+@patch("app.services.httpx.Client.post", autospec=True)
+@pytest.mark.parametrize(
+    "status_code",
+    [HTTPStatus.OK, HTTPStatus.CREATED, HTTPStatus.ACCEPTED, HTTPStatus.NO_CONTENT],
+)
+def test_send_post_request_accepts_2xx(mock_post, status_code):
+    mock_post.return_value = httpx.Response(status_code=status_code)
+
+    assert services.send_post_request(webhook_payload=_make_payload()) is None
+
+
+@patch("app.services.httpx.Client.post", autospec=True)
+@pytest.mark.parametrize(
+    "status_code",
+    [
+        HTTPStatus.MOVED_PERMANENTLY,
+        HTTPStatus.BAD_REQUEST,
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.INTERNAL_SERVER_ERROR,
+    ],
+)
+def test_send_post_request_rejects_non_2xx(mock_post, status_code):
+    mock_post.return_value = httpx.Response(status_code=status_code)
+
+    with pytest.raises(services.WebhookPostFailedError):
+        services.send_post_request(webhook_payload=_make_payload())
+
+
 @pytest.mark.dummy()
 @patch("app.services.redis_conn")
 def test_redis_conn(mock_redis_conn):
